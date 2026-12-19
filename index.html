@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[BYD] Peças</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Lato", "Segoe UI", Arial, sans-serif; color: #111; background: #fff; }
+  h1 { text-align: center; font-size: clamp(32px, 4.6vw, 72px); font-weight: 700; letter-spacing: -1px; margin: 28px 0 24px; }
+  .logo { text-align: center; min-height: 40px; margin-bottom: 20px; }
+  .logo img { width: 320px; max-width: 70vw; }
+  .logo .txt { display: none; font-size: 54px; letter-spacing: 14px; font-weight: 700; }
+  main { padding: 0 18px 40px; }
+  label.tit { display: block; color: #1a9a1a; font-size: 18px; margin-bottom: 4px; }
+  .pesquisa { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+
+  /* Campo de seleção */
+  .combo { position: relative; width: 410px; max-width: 100%; }
+  .campo { width: 100%; font-size: 19px; padding: 7px 34px 7px 8px; border: 1px solid #2b5bb8; border-radius: 4px; background: #fff;
+           cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 41px; user-select: none; }
+  .campo.vazio { color: #888; }
+  .campo:focus { outline: 2px solid #9db8ef; }
+  .combo .seta { position: absolute; right: 12px; top: 13px; color: #888; pointer-events: none; font-size: 12px; }
+
+  /* Painel da lista */
+  .painel { position: absolute; z-index: 20; left: 0; width: 415px; max-width: 95vw; background: #fff; border-radius: 6px;
+            box-shadow: 0 4px 18px rgba(0,0,0,.25); display: none; flex-direction: column; overflow: hidden; }
+  .painel.aberto { display: flex; }
+  .painel.baixo { top: calc(100% + 4px); }
+  .painel.cima { bottom: calc(100% + 4px); }
+  .p-pesq { background: #f3f3f3; padding: 12px 15px; }
+  .p-pesq .cx { position: relative; }
+  .p-pesq input { width: 100%; font-size: 18px; padding: 9px 40px 9px 12px; border: 1px solid #2b5bb8; border-radius: 4px; font-family: inherit; }
+  .p-pesq input:focus { outline: none; box-shadow: 0 0 0 2px #c9d8f6; }
+  .p-pesq svg { position: absolute; right: 12px; top: 11px; }
+  .linha { display: flex; align-items: center; gap: 6px; height: 41px; padding: 0 20px; font-size: 19px; cursor: pointer; white-space: nowrap; }
+  .linha:hover, .linha.ativo { background: #eef3fc; }
+  .linha input { width: 21px; height: 21px; margin: 0; cursor: pointer; accent-color: #2b5bb8; flex: none; }
+  .todos { border-bottom: 1px solid #ddd; height: 60px; }
+  .lista { position: relative; height: 340px; overflow-y: auto; }
+  .lista .alto { position: relative; }
+  .lista .linha { position: absolute; left: 0; right: 0; }
+  .lista .msg { padding: 14px 20px; color: #888; font-size: 16px; }
+  .p-rodape { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #ddd; padding: 12px 20px; }
+  .p-rodape .contagem { font-size: 13px; color: #888; }
+  .apagar { color: #2b7bd8; background: none; border: none; font-size: 18px; padding: 4px 0; cursor: pointer; font-family: inherit; }
+  .ok { background: #2b7bd8; color: #fff; border: none; border-radius: 4px; font-size: 18px; padding: 6px 16px; cursor: pointer; font-family: inherit; }
+  .ok:disabled { background: #a9c7ef; cursor: default; }
+
+  button.repor { font-family: inherit; font-size: 19px; padding: 6px 16px; border: 1px solid #aaa; border-radius: 4px; background: #fff; cursor: pointer; }
+  button.repor:hover { background: #f2f2f2; }
+  #estado { font-size: 14px; color: #777; margin-top: 6px; }
+
+  h2 { font-size: 22px; font-weight: 700; margin: 40px 0 0 14px; padding-bottom: 20px; }
+  .sep { border-top: 1px solid #e3e3e3; margin: 0 0 24px; }
+  .tabela { margin: 0 14px; border: 1px solid #bbb; border-radius: 8px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 20px; }
+  th { background: #595959; color: #fff; font-weight: 700; padding: 7px; }
+  th + th, td + td { border-left: 1px solid #ccc; }
+  th { position: relative; }
+  th.ord { cursor: pointer; user-select: none; }
+  th .sort { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-weight: 400; font-size: 22px; }
+  td { padding: 8px 12px; border-top: 1px solid #ddd; text-align: center; }
+  td + td { border-left: 1px solid #ccc; }
+  td.n, th.n { width: 56px; text-align: center; color: #555; background: #fff; }
+  th.n { background: #f2f2f2; }
+  td.qtd { text-align: left; }
+  .aviso { margin: 10px 14px 0; font-size: 14px; color: #777; }
+  .rodape { margin: 30px 14px 0; font-size: 13px; color: #777; }
+</style>
+</head>
+<body>
+<h1>Disponibilidade Armazém Madrid</h1>
+
+<div class="logo">
+  <!-- Coloque o logótipo na pasta com o nome logo.png -->
+  <img src="logo.png" alt="BYD" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+  <div class="txt">BYD</div>
+</div>
+
+<main>
+  <label class="tit">Referência:</label>
+  <div class="pesquisa">
+    <div class="combo" id="combo">
+      <div class="campo vazio" id="campo" tabindex="0">Clique para escolher a referência</div>
+      <span class="seta">&#9013;</span>
+
+      <div class="painel" id="painel">
+        <div class="p-pesq"><div class="cx">
+          <input id="filtro" type="text" autocomplete="off" spellcheck="false">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#888" stroke-width="2"><circle cx="8.5" cy="8.5" r="6.5"/><path d="M13.5 13.5L19 19"/></svg>
+        </div></div>
+        <label class="linha todos"><input type="checkbox" id="todos"> Todos</label>
+        <div class="lista" id="lista"><div class="alto" id="alto"></div></div>
+        <div class="p-rodape">
+          <button class="apagar" id="apagar">Apagar</button>
+          <span class="contagem" id="contagem"></span>
+          <button class="ok" id="ok" disabled>OK</button>
+        </div>
+      </div>
+    </div>
+    <button class="repor" id="repor">Repor</button>
+  </div>
+  <div id="estado">A carregar dados...</div>
+
+  <h2>Disponibilidade</h2>
+  <div class="sep"></div>
+  <div class="tabela">
+    <table>
+      <thead><tr><th class="n"></th><th>Referência</th><th class="ord" id="ordQtd" title="Ordenar por quantidade">Unidades Disponíveis<span class="sort" id="seta">&darr;</span></th></tr></thead>
+      <tbody id="res"></tbody>
+    </table>
+  </div>
+  <div class="aviso" id="aviso"></div>
+  <div class="rodape" id="fonte"></div>
+</main>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script>
+(function () {
+  const ALT = 41;                // altura de cada linha da lista
+  const MAX_TABELA = 1000;       // máximo de linhas mostradas na tabela
+  const RECARREGAR_MIN = 5;      // verifica se há dados novos a cada X minutos
+
+  const $ = id => document.getElementById(id);
+  const norm = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  let refs = [], chaves = [], qtd = [], porChave = new Map();
+  let ordemDesc = true;            // ordenação da tabela por quantidade (↓ = maior primeiro)
+  let selecionados = new Set();      // seleção aplicada (índices)
+  let temp = new Set();              // seleção em edição no painel
+  let filtrados = [];                // índices que passam o filtro
+  let ativo = -1;
+  let versaoDados = '';
+
+  // ---------- Dados ----------
+  // O site lê diretamente o Excel publicado ao lado do index.html.
+  const EXCEL = 'BYD.PARTS.AVAILABILITY.REPORT.POR.xlsx';
+  // Usa a primeira folha do Excel (sheet1): uma linha por lote/armazém de cada referência.
+
+  async function versaoExcel() {
+    const r = await fetch(EXCEL, { method: 'HEAD', cache: 'no-cache' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return (r.headers.get('etag') || '') + '|' + (r.headers.get('last-modified') || '') + '|' + (r.headers.get('content-length') || '');
+  }
+
+  async function carregarExcel(versao) {
+    const r = await fetch(EXCEL, { cache: 'no-cache' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const lm = r.headers.get('last-modified');
+    const wb = XLSX.read(await r.arrayBuffer(), { type: 'array', dense: true });
+    const folha = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(folha, { header: 1, raw: true, defval: '' });
+    // Colunas identificadas pelo cabeçalho: SKU code (referência) e available stock (unidades disponíveis)
+    const cab = (rows[0] || []).map(c => String(c).trim().toUpperCase().replace(/\s+/g, ' '));
+    const col = (nome, def) => { const i = cab.indexOf(nome); return i >= 0 ? i : def; };
+    const cItem = col('SKU CODE', 0), cQtd = col('AVAILABLE STOCK', 10);
+    const linhas = [];   // as linhas repetidas da mesma referência são somadas em usarDados()
+    for (let n = 1; n < rows.length; n++) {
+      const ref = String(rows[n][cItem] ?? '').replace(/[^\x20-\x7E]/g, '').trim();
+      if (!ref) continue;
+      const q = Number(String(rows[n][cQtd] ?? '').replace(',', '.'));
+      linhas.push([ref, isFinite(q) ? q : 0]);
+    }
+    // Data/hora em que o Excel foi gravado (propriedades do ficheiro); se não existir, data de publicação
+    const dt = (wb.Props && wb.Props.ModifiedDate) ? new Date(wb.Props.ModifiedDate) : (lm ? new Date(lm) : null);
+    const data = dt && !isNaN(dt) ? dt.toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', '') : '';
+    usarDados(linhas, { ficheiro: EXCEL, data }, versao || lm || String(Date.now()));
+  }
+
+  async function verificarAtualizacao(inicial) {
+    try {
+      let v = null;
+      try { v = await versaoExcel(); } catch (e) { if (!inicial) return; }
+      if (v && v === versaoDados) return;
+      await carregarExcel(v);
+    } catch (e) {
+      if (inicial) $('estado').textContent = 'Não foi possível ler ' + EXCEL + ' (' + e.message + '). ' +
+        (location.protocol === 'file:' ? 'Abra o portal através do site (GitHub Pages) e não diretamente da pasta.' : '');
+    }
+  }
+
+  function usarDados(linhas, inf, versao) {
+    const antes = [...selecionados].map(i => chaves[i]);
+    linhas.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+    refs = []; chaves = []; qtd = []; porChave = new Map();
+    for (const [r, q] of linhas) {
+      const k = norm(r); if (!k) continue;
+      if (porChave.has(k)) { qtd[porChave.get(k)] += q; continue; }   // referência repetida: soma as quantidades
+      porChave.set(k, refs.length); refs.push(r); chaves.push(k); qtd.push(q);
+    }
+    selecionados = new Set(antes.map(k => porChave.get(k)).filter(i => i != null));
+    versaoDados = versao;
+
+    $('fonte').textContent = inf.data ? 'Last update: ' + inf.data : '';
+    $('estado').textContent = refs.length.toLocaleString('pt-PT') + ' referências disponíveis.';
+    aplicarFiltro();
+    mostrarResultado();
+  }
+
+  // Verifica periodicamente se foi publicado um Excel novo
+  setInterval(() => verificarAtualizacao(false), RECARREGAR_MIN * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) verificarAtualizacao(false); });
+
+  // ---------- Painel ----------
+  const painel = $('painel'), campo = $('campo'), filtro = $('filtro'), lista = $('lista'), alto = $('alto');
+
+  function abrir() {
+    if (painel.classList.contains('aberto')) return;
+    temp = new Set(selecionados);
+    filtro.value = '';
+    aplicarFiltro();
+    // A lista abre sempre para cima; ajusta a altura ao espaço disponível acima do campo
+    const r = campo.getBoundingClientRect();
+    const espacoAcima = r.top - 8 - 200;
+    const paraCima = espacoAcima >= 150;   // se não houver espaço suficiente em cima, abre para baixo
+    lista.style.height = Math.min(340, paraCima ? espacoAcima : Math.max(150, window.innerHeight - r.bottom - 210)) + 'px';
+    painel.classList.toggle('cima', paraCima);
+    painel.classList.toggle('baixo', !paraCima);
+    painel.classList.add('aberto');
+    lista.scrollTop = 0;
+    desenhar();
+    filtro.focus();
+  }
+  function fechar() { painel.classList.remove('aberto'); }
+
+  function aplicarFiltro() {
+    const q = norm(filtro.value);
+    if (!q) filtrados = refs.map((_, i) => i);
+    else {
+      const ini = [], meio = [];
+      for (let i = 0; i < chaves.length; i++) {
+        const p = chaves[i].indexOf(q);
+        if (p === 0) ini.push(i); else if (p > 0) meio.push(i);
+      }
+      filtrados = ini.concat(meio);
+    }
+    ativo = q && filtrados.length ? 0 : -1;
+    alto.style.height = (filtrados.length * ALT) + 'px';
+    lista.scrollTop = 0;
+    desenhar();
+  }
+
+  function desenhar() {
+    if (!painel.classList.contains('aberto')) return;
+    const ini = Math.max(0, Math.floor(lista.scrollTop / ALT) - 5);
+    const fim = Math.min(filtrados.length, ini + Math.ceil(lista.clientHeight / ALT) + 10);
+    let h = '';
+    for (let n = ini; n < fim; n++) {
+      const i = filtrados[n];
+      h += '<label class="linha' + (n === ativo ? ' ativo' : '') + '" style="top:' + (n * ALT) + 'px" data-n="' + n + '">' +
+           '<input type="checkbox"' + (temp.has(i) ? ' checked' : '') + '> ' + esc(refs[i]) + '</label>';
+    }
+    if (!filtrados.length) h = '<div class="msg">Sem resultados</div>';
+    alto.innerHTML = h;
+    atualizarTodos();
+  }
+
+  function atualizarTodos() {
+    let marcados = 0;
+    if (temp.size) for (const i of filtrados) if (temp.has(i)) marcados++;
+    const t = $('todos');
+    t.checked = filtrados.length > 0 && marcados === filtrados.length;
+    t.indeterminate = marcados > 0 && marcados < filtrados.length;
+    $('contagem').textContent = temp.size ? temp.size.toLocaleString('pt-PT') + ' selecionada(s)' : '';
+    $('ok').disabled = mesmoConjunto(temp, selecionados);
+  }
+  const mesmoConjunto = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
+
+  function alternar(n) {
+    const i = filtrados[n]; if (i == null) return;
+    temp.has(i) ? temp.delete(i) : temp.add(i);
+    desenhar();
+  }
+
+  function confirmar() {
+    selecionados = new Set(temp);
+    fechar();
+    mostrarResultado();
+  }
+
+  lista.addEventListener('scroll', desenhar);
+  alto.addEventListener('click', e => {
+    const el = e.target.closest('[data-n]'); if (!el) return;
+    e.preventDefault();
+    ativo = +el.dataset.n;
+    alternar(ativo);
+  });
+  $('todos').addEventListener('change', e => {
+    if (e.target.checked) filtrados.forEach(i => temp.add(i)); else filtrados.forEach(i => temp.delete(i));
+    desenhar();
+  });
+  $('apagar').addEventListener('click', () => { temp.clear(); desenhar(); });
+  $('ok').addEventListener('click', confirmar);
+
+  let tempoFiltro;
+  filtro.addEventListener('input', () => { clearTimeout(tempoFiltro); tempoFiltro = setTimeout(aplicarFiltro, 120); });
+  filtro.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      ativo = Math.max(0, Math.min(filtrados.length - 1, ativo + (e.key === 'ArrowDown' ? 1 : -1)));
+      const y = ativo * ALT;
+      if (y < lista.scrollTop) lista.scrollTop = y;
+      else if (y + ALT > lista.scrollTop + lista.clientHeight) lista.scrollTop = y + ALT - lista.clientHeight;
+      desenhar();
+    } else if (e.key === ' ' && ativo >= 0 && filtro.value === '') {
+      e.preventDefault(); alternar(ativo);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      clearTimeout(tempoFiltro); aplicarFiltro();
+      // Enter: escolhe a referência exata (ou a destacada) e mostra logo o resultado
+      const exato = porChave.get(norm(filtro.value));
+      const alvo = exato != null ? exato : (ativo >= 0 ? filtrados[ativo] : null);
+      if (alvo != null) { if (!mesmoConjunto(temp, selecionados) && temp.size) temp.add(alvo); else temp = new Set([alvo]); }
+      confirmar();
+    } else if (e.key === 'Escape') { fechar(); campo.focus(); }
+  });
+
+  campo.addEventListener('click', () => painel.classList.contains('aberto') ? fechar() : abrir());
+  campo.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); abrir(); } });
+  document.addEventListener('mousedown', e => { if (!$('combo').contains(e.target)) fechar(); });
+
+  $('repor').addEventListener('click', () => { selecionados.clear(); fechar(); mostrarResultado(); });
+
+  // ---------- Resultado ----------
+  const fmtQtd = q => q.toLocaleString('pt-PT');
+
+  $('ordQtd').addEventListener('click', () => {
+    ordemDesc = !ordemDesc;
+    $('seta').innerHTML = ordemDesc ? '&darr;' : '&uarr;';
+    mostrarResultado();
+  });
+
+  function mostrarResultado() {
+    const lst = [...selecionados].sort((a, b) => a - b);
+    const tab = [...lst].sort((a, b) => (ordemDesc ? qtd[b] - qtd[a] : qtd[a] - qtd[b]) || a - b);
+    campo.textContent = lst.length ? lst.slice(0, 30).map(i => refs[i]).join(', ') + (lst.length > 30 ? ', …' : '') : 'Clique para escolher a referência';
+    campo.classList.toggle('vazio', !lst.length);
+    campo.title = lst.length ? lst.length + ' referência(s) selecionada(s)' : '';
+    let h = '';
+    tab.slice(0, MAX_TABELA).forEach((i, n) => {
+      h += '<tr><td class="n">' + (n + 1) + '</td><td>' + esc(refs[i]) + '</td><td class="qtd">' + fmtQtd(qtd[i]) + '</td></tr>';
+    });
+    $('res').innerHTML = h;
+    $('aviso').textContent = lst.length > MAX_TABELA
+      ? 'A mostrar as primeiras ' + MAX_TABELA.toLocaleString('pt-PT') + ' de ' + lst.length.toLocaleString('pt-PT') + ' referências selecionadas.' : '';
+  }
+
+  verificarAtualizacao(true);
+})();
+</script>
+</body>
+</html>

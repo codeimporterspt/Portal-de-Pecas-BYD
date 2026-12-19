@@ -1,0 +1,11 @@
+# Ficheiros da versao local antiga (nao sao precisos no GitHub)
+dados.js
+gerar_dados.py
+atualizar_dados.ps1
+atualizar_dados.bat
+atualizar_dados.log
+executar_oculto.vbs
+instalar_atualizacao_automatica.bat
+*.tmp
+~$*
+desktop.ini
