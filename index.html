@@ -195,7 +195,7 @@
     versaoDados = versao;
 
     $('fonte').textContent = inf.data ? 'Last update: ' + inf.data : '';
-    $('estado').textContent = refs.length.toLocaleString('pt-PT') + ' referências disponíveis.';
+    $('estado').textContent = ''; // contagem de referências oculta
     aplicarFiltro();
     mostrarResultado();
   }
